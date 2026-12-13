@@ -1,4 +1,4 @@
-(async () => {
+javascript:(() => {
   'use strict';
 
   const REMOVE_TERMS = [
