@@ -4,6 +4,7 @@ javascript:(() => {
   const REMOVE_TERMS = [
     '주식회사_롯데푸드㈜',
     '티비에이치글로벌_',
+    '(미곡처리장)',
     '서부KA지점',
     '유한책임회사',
     '컨슈머브랜드',
@@ -35,9 +36,10 @@ javascript:(() => {
   const LFP_LOAD_QTY_MIN = 1000;
 
   const normalizeName = (name) => {
-    return REMOVE_TERMS.reduce((result, term) => {
-      return result.replaceAll(term, '').trim();
-    }, name);
+    return REMOVE_TERMS
+      .reduce((result, term) => result.replaceAll(term, ''), name)
+      .replace(/\s+/g, ' ')
+      .trim();
   }
   
   /**
