@@ -200,8 +200,8 @@ javascript:(() => {
     svg.classList.add('b-code');
     Object.assign(svg.style, {
       position: 'absolute',
-      top: '0px',
-      left: '0px',
+      top: '10px',
+      left: '20px',
       zIndex: '9999'
     });
 
@@ -209,7 +209,7 @@ javascript:(() => {
 
     JsBarcode(svg, rNumber, {
       format: 'CODE128',
-      height: 50,
+      height: 40,
       margin: 0,
       displayValue: false
     });
