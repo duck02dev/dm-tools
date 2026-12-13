@@ -187,8 +187,33 @@ javascript:(() => {
     });
 
     return containerInfos;
-  }
+  };
 
+  const displayBarcode = () => {
+    const titleElement = document.querySelector('table#inputForm')?.previousElementSibling;
+    if (!titleElement || titleElement.querySelector('.b-code')) return;
+
+    const rNumber = new URLSearchParams(window.location.search).get("id");
+    rNumber = "TBN000" + rNumber;
+
+    const svg = document.createElementNS("http://w3.org", "svg");
+    svg.classList.add('b-code');
+    Object.assign(svg.style, {
+      position: 'absolute',
+      top: '0px',
+      left: '0px',
+      zIndex: '9999'
+    });
+
+    titleElement.appendChild(svg);
+
+    JsBarcode(svg, rNumber, {
+      format: 'CODE128',
+      height: 100,
+      displayValue: false
+    });
+  };
+    
   const getCellInt = (cells, idx) => cells[idx] ? (parseInt(cells[idx].innerText.trim(), 10) || 0) : 0;
 
   /**
@@ -334,6 +359,15 @@ javascript:(() => {
       assignFloor(basicInfo.totalPalletQty, containerInfo.fullPalletLoadQty)
     ];
     copyText(excelCells.join('\t'));
+    
+    if (typeof JsBarcode !== 'undefined') {
+      displayBarcode();
+    } else {
+      var script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js';
+      script.onload = displayBarcode;
+      document.head.appendChild(script);
+    }
   };
 
   const scrapeMilkrunBasicInfo = () => {
@@ -444,7 +478,7 @@ javascript:(() => {
     ];
     copyText(excelCells.join('\t'));
   };
-
+  
   const currentUrl = window.location.href;
   if (currentUrl.includes('truck')) {
     scrapeTruckPage();
