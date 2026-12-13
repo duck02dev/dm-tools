@@ -1,7 +1,7 @@
 (async () => {
   'use strict';
 
-  const APP_VERSION = 'v1.3';
+  const APP_VERSION = 'v1.4';
   const APP_TITLE = `Search RC Vehicle · duck02 ${APP_VERSION}`;
   const FIXED_TARGET_CENTERS = ['DON1', 'DON1CFC'];
   const CFC_CENTER = 'DON1CFC';
