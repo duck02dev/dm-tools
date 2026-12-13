@@ -196,7 +196,7 @@ javascript:(() => {
     const idParam = new URLSearchParams(window.location.search).get("id");
     const rNumber = "TBN000" + idParam;
 
-    const svg = document.createElementNS("http://w3.org", "svg");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.classList.add('b-code');
     Object.assign(svg.style, {
       position: 'absolute',
