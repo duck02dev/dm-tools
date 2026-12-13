@@ -193,8 +193,8 @@ javascript:(() => {
     const titleElement = document.querySelector('table#inputForm')?.previousElementSibling;
     if (!titleElement || titleElement.querySelector('.b-code')) return;
 
-    const rNumber = new URLSearchParams(window.location.search).get("id");
-    rNumber = "TBN000" + rNumber;
+    const idParam = new URLSearchParams(window.location.search).get("id");
+    const rNumber = "TBN000" + idParam;
 
     const svg = document.createElementNS("http://w3.org", "svg");
     svg.classList.add('b-code');
