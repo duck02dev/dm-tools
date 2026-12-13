@@ -209,7 +209,8 @@ javascript:(() => {
 
     JsBarcode(svg, rNumber, {
       format: 'CODE128',
-      height: 30,
+      height: 50,
+      margin: 0,
       displayValue: false
     });
   };
