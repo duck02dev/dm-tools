@@ -1,7 +1,7 @@
 (async () => {
   'use strict';
 
-  const APP_VERSION = 'v1.4';
+  const APP_VERSION = 'v1.5';
   const APP_TITLE = `Search RC Vehicle · duck02 ${APP_VERSION}`;
   const FIXED_TARGET_CENTERS = ['DON1', 'DON1CFC'];
   const CFC_CENTER = 'DON1CFC';
@@ -458,6 +458,7 @@
     let ctBarcodeIndex = -1;
     let toteBarcodeIndex = -1;
     let unitCountIndex = -1;
+    let loadedAtIndex = -1;
 
     tables.some(tbl => {
       const headers = [...tbl.querySelectorAll('thead th')].map(th => clean(th.innerText || th.textContent));
@@ -467,6 +468,7 @@
       const ctBarcodeIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('컨테이너바코드'));
       const toteBarcodeIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('토트바코드'));
       const unitCountIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('집품/분배수량'));
+      const loadedAtIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('상차완료시간'));
 
       if (fromCenterIdx < 0 || vehicleNumberIdx < 0) return false;
 
@@ -477,6 +479,7 @@
       ctBarcodeIndex = ctBarcodeIdx;
       toteBarcodeIndex = toteBarcodeIdx;
       unitCountIndex = unitCountIdx;
+      loadedAtIndex = loadedAtIdx;
       return true;
     });
 
@@ -496,6 +499,7 @@
           ctBarcode: getCellValue(cells, ctBarcodeIndex),
           toteBarcode: getCellValue(cells, toteBarcodeIndex),
           unitCount: getCellValue(cells, unitCountIndex),
+          loadedAt: getCellValue(cells, loadedAtIndex),
           rowSignature: clean(tr.innerText || tr.textContent)
         };
       })
