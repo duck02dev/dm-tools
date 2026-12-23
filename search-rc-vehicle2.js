@@ -1,8 +1,8 @@
 (async () => {
   'use strict';
 
-  const APP_VERSION = 'v0.9';
-  const APP_TITLE = `재고이관 차량번호 찾기 · duck02 ${APP_VERSION}`;
+  const APP_VERSION = 'v1.4';
+  const APP_TITLE = `Search RC Vehicle · duck02 ${APP_VERSION}`;
   const FIXED_TARGET_CENTERS = ['DON1', 'DON1CFC'];
   const CFC_CENTER = 'DON1CFC';
   const RC_PLAN_CROSS_DOCK = 'CROSS_DOCK';
@@ -17,17 +17,7 @@
   const STYLE_ID = 'search-rc-vehicle-style';
   const RUN_KEY = '__searchRcVehicleRunId';
   const ABORT_KEY = '__searchRcVehicleAbortController';
-  const FROM_CENTERS_DEFAULT_LABEL = '전체';
-  const FROM_CENTERS = [
-    { value: '', label: '전체' },
-    { value: 'DAE7', label: 'DAE7' }
-  ];
-  const TO_CENTERS_DEFAULT_LABEL = 'DON1';
-  const TO_CENTERS = [
-    { value: '', label: '전체' },
-    { value: 'DON1', label: 'DON1' },
-    { value: 'DON1CFC', label: 'DON1CFC' }
-  ];
+
   const QUICK_RANGES = [
     { value: '1', label: '오늘', days: 1 },
     { value: '2', label: '2일', days: 2 },
@@ -335,24 +325,8 @@
       </div>
       <div class="srv-input-row">
         <div>
-          <label for="srv-from-center">보내는 센터</label>
-          <select id="srv-from-center">
-            ${FROM_CENTERS.map(option => `
-              <option value="${option.value}" ${option.label === FROM_CENTERS_DEFAULT_LABEL ? 'selected' : ''}>
-                ${escapeHtml(option.label)}
-              </option>
-            `).join('')}
-          </select>
-        </div>
-        <div>
-          <label for="srv-to-center">받는 센터</label>
-          <select id="srv-to-center">
-            ${TO_CENTERS.map(option => `
-              <option value="${option.value}" ${option.label === TO_CENTERS_DEFAULT_LABEL ? 'selected' : ''}>
-                ${escapeHtml(option.label)}
-              </option>
-            `).join('')}
-          </select>
+          <label for="srv-vehicle-number">차량번호</label>
+          <input id="srv-vehicle-number" placeholder="4자리 차량번호 입력" autocomplete="off" />
         </div>
         <div>
           <label for="srv-range">기간</label>
@@ -768,14 +742,14 @@
           const hasLargePallet = rcData.largePalletCnt > 0;
 
           const rowCells = [
-            (!isCfc && rcData.isCrossDock) ? RC_PLAN_CROSS_DOCK : rcData.fromCenter,
+            isCfc ? 'CFC' : (rcData.isCrossDock ? RC_PLAN_CROSS_DOCK : rcData.fromCenter),
             rcData.fromCenter,
             rcData.vehicleNumber,
             '',  // 등록시간
             '', // 접수시간
             '',  // 호출시간
             '',  // 하차시간
-            hasLargePallet ? '대량' + rcData.largePalletCnt + 'P' : '',  // 하차시간
+            hasLargePallet ? '대량' + rcData.largePalletCnt + 'P' : '',  // 비고
             rcData.palletCount,
             isCfc ? 0 : rcData.singleSkuPalletCount,
             calcTons(rcData.palletCount),
