@@ -596,6 +596,7 @@
       const ctBarcode = (!row.ctBarcode || row.ctBarcode === '-') ? row.toteBarcode : row.ctBarcode;
       const isCrossDock = row.rcPlanNumber.toUpperCase() === RC_PLAN_CROSS_DOCK;
       const unitCount = Number(row.unitCount) || 0;
+      const loadedAt = new Date(row.loadedAt.replace(" ", "T"));
 
       if (!fromCenter || !vehicleNumber || !ctBarcode) return;
 
@@ -609,11 +610,13 @@
           palletCount: 0,
           singleSkuPalletCount: 0,
           largePalletCnt: 0,
+          loadedAt
         });
       }
 
       const data = fromCenterMap.get(fromCenter);
       if (isCrossDock) data.isCrossDock = true;
+      if (loadedAt > data.loadedAt) data.loadedAt = loadedAt;
 
       const barcodeMap = data.ctBarcodeMap;
       if (!barcodeMap.has(ctBarcode)) {
