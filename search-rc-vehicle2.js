@@ -752,7 +752,7 @@
             isCfc ? 'CFC' : (rcData.isCrossDock ? RC_PLAN_CROSS_DOCK : rcData.fromCenter),
             rcData.fromCenter,
             rcData.vehicleNumber,
-            '',  // 등록시간
+            rcData.loadedAt,  // 상차시간
             '', // 접수시간
             '',  // 호출시간
             '',  // 하차시간
