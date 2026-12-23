@@ -752,7 +752,7 @@
             isCfc ? 'CFC' : (rcData.isCrossDock ? RC_PLAN_CROSS_DOCK : rcData.fromCenter),
             rcData.fromCenter,
             rcData.vehicleNumber,
-            rcData.loadedAt,  // 상차시간
+            '상차(' + toHHMM(rcData.loadedAt) + ')',  // 상차시간
             '', // 접수시간
             '',  // 호출시간
             '',  // 하차시간
@@ -767,6 +767,12 @@
       })
     ).join('\n');
 
+  const toHHMM = (date) => {
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+  
   /**
    * 팔렛트 수량에 따라 톤수를 계산합니다.
    * @param {number} palletCount 
