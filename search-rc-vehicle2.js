@@ -250,11 +250,6 @@
         font-weight: bold;
         color: #03dac5;
       }
-      #${PANEL_ID} .srv-count {
-        color: #93c5fd;
-        font-size: var(--srv-count-font-size, 13px);
-        font-weight: 700;
-      }
       #${PANEL_ID} .srv-empty {
         padding: 18px 10px;
         border: 1px dashed #4b5563;
@@ -296,7 +291,7 @@
             `).join('')}
           </select>
         </div>
-        <div class="srv-actions" style="align-items: flex-end; margin-top: 20px;">
+        <div class="srv-actions">
           <button type="button" class="srv-primary" id="srv-search">조회</button>
           <button type="button" class="srv-secondary" id="srv-stop" disabled>중지</button>
         </div>
@@ -753,24 +748,7 @@
    * @returns 
    */
   const copyText = async (text) => {
-    // Use the modern Clipboard API if available
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-    // Fallback for older browsers
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.left = '-9999px';
-    textarea.style.top = '0';
-    textarea.style.fontSize = '12px'; // Prevent zooming on iOS
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, 99999); // For mobile devices
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
+    await navigator.clipboard.writeText(text);
   };
 
   /**
@@ -864,13 +842,7 @@
     window[RUN_KEY] = runId;
     window[ABORT_KEY] = abortController;
 
-    rcDataListByToCenterMap = new Map();  // 고정 센터들에서 가져온 전체 행 데이터를 초기화
-    rcDataCnt = 0;
-    ui.summary.textContent = '';
-    ui.result.innerHTML = '';
-    ui.copyBarcodeButton.disabled = true;
-    ui.copyExcelButton.disabled = true;
-
+    clearCurrentResult();
     setBusy(ui, true);
 
     try {
@@ -890,27 +862,22 @@
         });
         const rcDataList = resignRcDataList(toCenter, rows);
         rcDataListByToCenterMap.set(toCenter, rcDataList);
-        for (const rcData of rcDataList) {
-          rcDataCnt++;
-        }
+        rcDataCnt += rcDataList.length;
       }
-
-      window.searchRcVehicleVersion = APP_VERSION;
-      window.searchRcVehicleResult = rcDataListByToCenterMap;
-
       renderGroups(ui, rcDataListByToCenterMap, rcDataCnt);
       setStatus(ui, rcDataCnt ? '조회 완료' : '조회 완료 · 표시할 차량 정보가 없습니다.');
+      
     } catch (error) {
       if (!isAbortError(error)) {
         console.error(`[${APP_TITLE}]`, error);
       }
-
       ui.summary.textContent = '';
       ui.result.innerHTML = '';
       ui.copyBarcodeButton.disabled = true;
       ui.copyExcelButton.disabled = true;
 
       setStatus(ui, getFriendlyErrorMessage(error));
+      
     } finally {
       if (window[RUN_KEY] === runId) {
         window[ABORT_KEY] = null;
