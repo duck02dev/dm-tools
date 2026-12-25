@@ -82,13 +82,11 @@
     };
   };
 
-  const getCurrentTime = () => {
-    const now= new Date();
-
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(Math.floor(now.getMinutes() / 10) * 10).padStart(2, '0');
-    
-    return `${hours}:${minutes}`;
+  const parseLoadedAt = (rawText) => {
+    if (!rawText || rawText === '-') return null;
+    const normalized = rawText.trim().replace(/\//g, '-').replace(' ', 'T');
+    const date = new Date(normalized);
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   const removeExistingPanel = () => {
@@ -160,12 +158,6 @@
       #${PANEL_ID} .srv-summary-row {
         display: grid;
         grid-template-columns: 1fr auto;
-        gap: 8px;
-        margin-bottom: 10px;
-      }
-      #${PANEL_ID} .srv-row {
-        display: grid;
-        grid-template-columns: 1fr 70px auto;
         gap: 8px;
         margin-bottom: 10px;
       }
@@ -258,44 +250,10 @@
         font-weight: bold;
         color: #03dac5;
       }
-      #${PANEL_ID} .srv-group {
-        margin-top: var(--srv-group-gap, 10px);
-        padding: var(--srv-group-padding, 10px);
-        border: 1px solid #374151;
-        border-radius: 8px;
-        background: #0b1220;
-      }
-      #${PANEL_ID} .srv-group-head {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        font-weight: 800;
-        font-size: var(--srv-group-font-size, 14px);
-        line-height: 1.2;
-      }
       #${PANEL_ID} .srv-count {
         color: #93c5fd;
         font-size: var(--srv-count-font-size, 13px);
         font-weight: 700;
-      }
-      #${PANEL_ID} .srv-vehicles {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--srv-vehicle-gap, 6px);
-      }
-      #${PANEL_ID} .srv-vehicle {
-        display: inline-block;
-        min-width: var(--srv-vehicle-min-width, 50px);
-        padding: var(--srv-vehicle-padding, 5px 8px);
-        color: #f9fafb;
-        text-align: left;
-        font-weight: 400;
-        font-size: var(--srv-vehicle-font-size, 15px);
-        line-height: 1.1;
-        letter-spacing: 0;
-      }
-      #${PANEL_ID} .srv-vehicle-new {
-        color: #fbbf24;
       }
       #${PANEL_ID} .srv-empty {
         padding: 18px 10px;
@@ -596,7 +554,7 @@
       const ctBarcode = (!row.ctBarcode || row.ctBarcode === '-') ? row.toteBarcode : row.ctBarcode;
       const isCrossDock = row.rcPlanNumber.toUpperCase() === RC_PLAN_CROSS_DOCK;
       const unitCount = Number(row.unitCount) || 0;
-      const loadedAt = new Date(row.loadedAt.replace(" ", "T"));
+      const loadedAt = parseLoadedAt(row.loadedAt);
 
       if (!fromCenter || !vehicleNumber || !ctBarcode) return;
 
@@ -610,13 +568,15 @@
           palletCount: 0,
           singleSkuPalletCount: 0,
           largePalletCnt: 0,
-          loadedAt
+          loadedAt,
         });
       }
 
       const data = fromCenterMap.get(fromCenter);
       if (isCrossDock) data.isCrossDock = true;
-      if (loadedAt > data.loadedAt) data.loadedAt = loadedAt;
+      if (loadedAt && (!data.loadedAt || loadedAt > data.loadedAt) {
+        data.loadedAt = loadedAt;
+      }
 
       const barcodeMap = data.ctBarcodeMap;
       if (!barcodeMap.has(ctBarcode)) {
@@ -688,7 +648,7 @@
 
     for (const [toCenter, rcDataList] of rcDataListByToCenterMap.entries()) {
       // 해당 받는센터에 데이터가 없으면 패스
-      if (rcDataList.size === 0) continue;
+      if (rcDataList.length === 0) continue;
 
       htmlOutput += `
         <div class="srv-to-center-block" style="margin-bottom: 20px;">
@@ -768,6 +728,7 @@
     ).join('\n');
 
   const toHHMM = (date) => {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '--:--';
     const hh = String(date.getHours()).padStart(2, '0');
     const mm = String(date.getMinutes()).padStart(2, '0');
     return `${hh}:${mm}`;
