@@ -1,7 +1,7 @@
 (async () => {
   'use strict';
 
-  const APP_VERSION = 'v1.4';
+  const APP_VERSION = 'v1.6';
   const APP_TITLE = `Search RC Vehicle · duck02 ${APP_VERSION}`;
   const FIXED_TARGET_CENTERS = ['DON1', 'DON1CFC'];
   const CFC_CENTER = 'DON1CFC';
@@ -82,13 +82,11 @@
     };
   };
 
-  const getCurrentTime = () => {
-    const now= new Date();
-
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(Math.floor(now.getMinutes() / 10) * 10).padStart(2, '0');
-    
-    return `${hours}:${minutes}`;
+  const parseLoadedAt = (rawText) => {
+    if (!rawText || rawText === '-') return null;
+    const normalized = rawText.trim().replace(/\//g, '-').replace(' ', 'T');
+    const date = new Date(normalized);
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   const removeExistingPanel = () => {
@@ -160,12 +158,6 @@
       #${PANEL_ID} .srv-summary-row {
         display: grid;
         grid-template-columns: 1fr auto;
-        gap: 8px;
-        margin-bottom: 10px;
-      }
-      #${PANEL_ID} .srv-row {
-        display: grid;
-        grid-template-columns: 1fr 70px auto;
         gap: 8px;
         margin-bottom: 10px;
       }
@@ -258,45 +250,6 @@
         font-weight: bold;
         color: #03dac5;
       }
-      #${PANEL_ID} .srv-group {
-        margin-top: var(--srv-group-gap, 10px);
-        padding: var(--srv-group-padding, 10px);
-        border: 1px solid #374151;
-        border-radius: 8px;
-        background: #0b1220;
-      }
-      #${PANEL_ID} .srv-group-head {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        font-weight: 800;
-        font-size: var(--srv-group-font-size, 14px);
-        line-height: 1.2;
-      }
-      #${PANEL_ID} .srv-count {
-        color: #93c5fd;
-        font-size: var(--srv-count-font-size, 13px);
-        font-weight: 700;
-      }
-      #${PANEL_ID} .srv-vehicles {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--srv-vehicle-gap, 6px);
-      }
-      #${PANEL_ID} .srv-vehicle {
-        display: inline-block;
-        min-width: var(--srv-vehicle-min-width, 50px);
-        padding: var(--srv-vehicle-padding, 5px 8px);
-        color: #f9fafb;
-        text-align: left;
-        font-weight: 400;
-        font-size: var(--srv-vehicle-font-size, 15px);
-        line-height: 1.1;
-        letter-spacing: 0;
-      }
-      #${PANEL_ID} .srv-vehicle-new {
-        color: #fbbf24;
-      }
       #${PANEL_ID} .srv-empty {
         padding: 18px 10px;
         border: 1px dashed #4b5563;
@@ -338,7 +291,7 @@
             `).join('')}
           </select>
         </div>
-        <div class="srv-actions" style="align-items: flex-end; margin-top: 20px;">
+        <div class="srv-actions">
           <button type="button" class="srv-primary" id="srv-search">조회</button>
           <button type="button" class="srv-secondary" id="srv-stop" disabled>중지</button>
         </div>
@@ -458,6 +411,7 @@
     let ctBarcodeIndex = -1;
     let toteBarcodeIndex = -1;
     let unitCountIndex = -1;
+    let loadedAtIndex = -1;
 
     tables.some(tbl => {
       const headers = [...tbl.querySelectorAll('thead th')].map(th => clean(th.innerText || th.textContent));
@@ -467,6 +421,7 @@
       const ctBarcodeIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('컨테이너바코드'));
       const toteBarcodeIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('토트바코드'));
       const unitCountIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('집품/분배수량'));
+      const loadedAtIdx = headers.findIndex(header => header.replace(/\s/g, '').includes('상차완료시간'));
 
       if (fromCenterIdx < 0 || vehicleNumberIdx < 0) return false;
 
@@ -477,6 +432,7 @@
       ctBarcodeIndex = ctBarcodeIdx;
       toteBarcodeIndex = toteBarcodeIdx;
       unitCountIndex = unitCountIdx;
+      loadedAtIndex = loadedAtIdx;
       return true;
     });
 
@@ -496,6 +452,7 @@
           ctBarcode: getCellValue(cells, ctBarcodeIndex),
           toteBarcode: getCellValue(cells, toteBarcodeIndex),
           unitCount: getCellValue(cells, unitCountIndex),
+          loadedAt: getCellValue(cells, loadedAtIndex),
           rowSignature: clean(tr.innerText || tr.textContent)
         };
       })
@@ -592,6 +549,7 @@
       const ctBarcode = (!row.ctBarcode || row.ctBarcode === '-') ? row.toteBarcode : row.ctBarcode;
       const isCrossDock = row.rcPlanNumber.toUpperCase() === RC_PLAN_CROSS_DOCK;
       const unitCount = Number(row.unitCount) || 0;
+      const loadedAt = parseLoadedAt(row.loadedAt);
 
       if (!fromCenter || !vehicleNumber || !ctBarcode) return;
 
@@ -605,11 +563,15 @@
           palletCount: 0,
           singleSkuPalletCount: 0,
           largePalletCnt: 0,
+          loadedAt,
         });
       }
 
       const data = fromCenterMap.get(fromCenter);
       if (isCrossDock) data.isCrossDock = true;
+      if (loadedAt && (!data.loadedAt || loadedAt > data.loadedAt)) {
+        data.loadedAt = loadedAt;
+      }
 
       const barcodeMap = data.ctBarcodeMap;
       if (!barcodeMap.has(ctBarcode)) {
@@ -681,7 +643,7 @@
 
     for (const [toCenter, rcDataList] of rcDataListByToCenterMap.entries()) {
       // 해당 받는센터에 데이터가 없으면 패스
-      if (rcDataList.size === 0) continue;
+      if (rcDataList.length === 0) continue;
 
       htmlOutput += `
         <div class="srv-to-center-block" style="margin-bottom: 20px;">
@@ -745,7 +707,7 @@
             isCfc ? 'CFC' : (rcData.isCrossDock ? RC_PLAN_CROSS_DOCK : rcData.fromCenter),
             rcData.fromCenter,
             rcData.vehicleNumber,
-            '',  // 등록시간
+            '상차(' + toHHMM(rcData.loadedAt) + ')',  // 상차시간
             '', // 접수시간
             '',  // 호출시간
             '',  // 하차시간
@@ -760,6 +722,13 @@
       })
     ).join('\n');
 
+  const toHHMM = (date) => {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '--:--';
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+  
   /**
    * 팔렛트 수량에 따라 톤수를 계산합니다.
    * @param {number} palletCount 
@@ -779,24 +748,7 @@
    * @returns 
    */
   const copyText = async (text) => {
-    // Use the modern Clipboard API if available
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-    // Fallback for older browsers
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.left = '-9999px';
-    textarea.style.top = '0';
-    textarea.style.fontSize = '12px'; // Prevent zooming on iOS
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, 99999); // For mobile devices
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
+    await navigator.clipboard.writeText(text);
   };
 
   /**
@@ -890,13 +842,7 @@
     window[RUN_KEY] = runId;
     window[ABORT_KEY] = abortController;
 
-    rcDataListByToCenterMap = new Map();  // 고정 센터들에서 가져온 전체 행 데이터를 초기화
-    rcDataCnt = 0;
-    ui.summary.textContent = '';
-    ui.result.innerHTML = '';
-    ui.copyBarcodeButton.disabled = true;
-    ui.copyExcelButton.disabled = true;
-
+    clearCurrentResult();
     setBusy(ui, true);
 
     try {
@@ -916,27 +862,22 @@
         });
         const rcDataList = resignRcDataList(toCenter, rows);
         rcDataListByToCenterMap.set(toCenter, rcDataList);
-        for (const rcData of rcDataList) {
-          rcDataCnt++;
-        }
+        rcDataCnt += rcDataList.length;
       }
-
-      window.searchRcVehicleVersion = APP_VERSION;
-      window.searchRcVehicleResult = rcDataListByToCenterMap;
-
       renderGroups(ui, rcDataListByToCenterMap, rcDataCnt);
       setStatus(ui, rcDataCnt ? '조회 완료' : '조회 완료 · 표시할 차량 정보가 없습니다.');
+      
     } catch (error) {
       if (!isAbortError(error)) {
         console.error(`[${APP_TITLE}]`, error);
       }
-
       ui.summary.textContent = '';
       ui.result.innerHTML = '';
       ui.copyBarcodeButton.disabled = true;
       ui.copyExcelButton.disabled = true;
 
       setStatus(ui, getFriendlyErrorMessage(error));
+      
     } finally {
       if (window[RUN_KEY] === runId) {
         window[ABORT_KEY] = null;
