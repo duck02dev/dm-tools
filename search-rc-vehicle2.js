@@ -574,7 +574,7 @@
 
       const data = fromCenterMap.get(fromCenter);
       if (isCrossDock) data.isCrossDock = true;
-      if (loadedAt && (!data.loadedAt || loadedAt > data.loadedAt) {
+      if (loadedAt && (!data.loadedAt || loadedAt > data.loadedAt)) {
         data.loadedAt = loadedAt;
       }
 
